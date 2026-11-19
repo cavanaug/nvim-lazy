@@ -1,7 +1,7 @@
 --- ----------------------------------------------------------------------------------------
 --- Herdr navigation uses the wrapper below with the vim-herdr-navigation Herdr plugin.
 --- Herdr pane resizing uses its native resize mode; Alt+h/j/k/l resize Neovim windows only.
---- No smart-splits backend is needed for this workflow.
+--- Herdr app uses smart-splits-herdr at editor edges and a personal app mod for key routing.
 --- Tmux/Zellij integration in smart-splits v3 requires a separate backend plugin and opts.mux.backend.
 --- ----------------------------------------------------------------------------------------
 
@@ -48,6 +48,13 @@ return {
   {
     "smart-splits-nvim/smart-splits.nvim",
     lazy = false,
+    dependencies = {
+      -- Windows CLI startup through WSL takes longer than the backend's 300ms default.
+      { "pajecawav/smart-splits-herdr", version = "v0.2.0", opts = { timeout = 1500 } },
+    },
+    init = function()
+      require("config.herdr-app-navigation").setup()
+    end,
     keys = {
       { "<C-Up>", false },
       { "<C-Down>", false },
@@ -149,6 +156,12 @@ return {
       { "<leader>mu", "<C-w>R", desc = "Rotate Up/Left (*)" },
     },
     opts = {
+      mux = {
+        backend = function()
+          return require("config.herdr-app-navigation").backend(require("smart-splits-herdr"))
+        end,
+        warn_if_unusable = false,
+      },
       ignored_filetypes = { "nofile", "quickfix", "qf", "prompt" },
       ignored_buftypes = { "nofile" },
       move = {
