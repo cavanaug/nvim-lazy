@@ -2,7 +2,7 @@ return {
   {
     -- Local checkout while iterating (no push / :Lazy update needed).
     -- Switch back to "cavanaug/crit-terminal.nvim" when you want the GitHub install.
-    dir = "/home/cavanaug/wip_other/projects/crit-terminal.nvim",
+    dir = vim.fn.expand("~/wip_other/projects/crit-terminal.nvim"),
     name = "crit-terminal.nvim",
     main = "crit",
     dependencies = { "folke/snacks.nvim" },
