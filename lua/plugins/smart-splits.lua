@@ -170,8 +170,6 @@ return {
       ignored_buftypes = { "nofile" },
       move = {
         same_row = true,
-        -- The app move is asynchronous; core must not also wrap or split.
-        at_edge = "stop",
       },
     },
   },
