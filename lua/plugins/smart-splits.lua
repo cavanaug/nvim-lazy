@@ -1,7 +1,8 @@
 --- ----------------------------------------------------------------------------------------
 --- Herdr navigation uses the wrapper below with the vim-herdr-navigation Herdr plugin.
 --- Herdr pane resizing uses its native resize mode; Alt+h/j/k/l resize Neovim windows only.
---- Herdr app uses smart-splits-herdr at editor edges and a personal app mod for key routing.
+--- Herdr app uses the smart-splits-backend-herdr-app plugin at editor edges; the
+--- herdr TUI keeps using smart-splits-herdr through the same wrapper.
 --- Tmux/Zellij integration in smart-splits v3 requires a separate backend plugin and opts.mux.backend.
 --- ----------------------------------------------------------------------------------------
 
@@ -51,10 +52,13 @@ return {
     dependencies = {
       -- Windows CLI startup through WSL takes longer than the backend's 300ms default.
       { "pajecawav/smart-splits-herdr", version = "v0.2.0", opts = { timeout = 1500 } },
+      -- Local development copy of the app backend and its Herdr mod.
+      {
+        dir = "/home/cavanaug/wip_other/src_cavanaug/smart-splits-backend-herdr-app",
+        name = "smart-splits-backend-herdr-app",
+        lazy = false,
+      },
     },
-    init = function()
-      require("config.herdr-app-navigation").setup()
-    end,
     keys = {
       { "<C-Up>", false },
       { "<C-Down>", false },
@@ -158,7 +162,7 @@ return {
     opts = {
       mux = {
         backend = function()
-          return require("config.herdr-app-navigation").backend(require("smart-splits-herdr"))
+          return require("smart-splits-backend-herdr-app.wrap").wrap(require("smart-splits-herdr"))
         end,
         warn_if_unusable = false,
       },
@@ -166,6 +170,8 @@ return {
       ignored_buftypes = { "nofile" },
       move = {
         same_row = true,
+        -- The app move is asynchronous; core must not also wrap or split.
+        at_edge = "stop",
       },
     },
   },
