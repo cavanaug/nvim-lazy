@@ -52,10 +52,9 @@ return {
     dependencies = {
       -- Windows CLI startup through WSL takes longer than the backend's 300ms default.
       { "pajecawav/smart-splits-herdr", version = "v0.2.0", opts = { timeout = 1500 } },
-      -- Local development copy of the app backend and its Herdr mod.
+      -- Herdr app backend and its companion mod.
       {
-        dir = "/home/cavanaug/wip_other/src_cavanaug/smart-splits-backend-herdr-app",
-        name = "smart-splits-backend-herdr-app",
+        "cavanaug/smart-splits-backend-herdr-app",
         lazy = false,
       },
     },
