@@ -2,7 +2,41 @@
 -- ponytail: vim.v.oldfiles order is unreliable; we own the list instead of fighting shada.
 
 local MRU_MAX = 100
+local HOME = vim.fn.expand("~")
 local SYNC_DIR = vim.fn.expand("~/Sync/nvim")
+local HOME_ROOTS = { "~", HOME }
+local home_roots = vim.g.mru_home_roots
+if home_roots == nil then
+  local passwd = vim.uv.os_get_passwd()
+  local username = passwd and passwd.username or vim.env.USER or vim.env.USERNAME
+  home_roots = username and { "/home/" .. username, "/Users/" .. username } or {}
+end
+for _, root in ipairs(home_roots) do
+  local trimmed = root:gsub("/+$", "")
+  assert(trimmed:sub(1, 1) == "/", "mru_home_roots must contain absolute home-directory paths")
+  HOME_ROOTS[#HOME_ROOTS + 1] = trimmed
+end
+
+-- MRU storage is home-relative; consumers always receive local absolute paths.
+local function local_mru_path(path)
+  for _, root in ipairs(HOME_ROOTS) do
+    if path == root then
+      return HOME
+    elseif path:sub(1, #root + 1) == root .. "/" then
+      return HOME .. path:sub(#root + 1)
+    end
+  end
+  return path
+end
+
+local function portable_mru_path(path)
+  if path == HOME then
+    return "~"
+  elseif path:sub(1, #HOME + 1) == HOME .. "/" then
+    return "~" .. path:sub(#HOME + 1)
+  end
+  return path
+end
 
 local function recent_files_filter(file)
   local exclude_patterns = {
@@ -42,7 +76,7 @@ local function read_mru_file(path)
   for _, line in ipairs(lines) do
     local ts, p = line:match("^(%d+)\t(.+)$")
     if ts and p then
-      entries[#entries + 1] = { ts = tonumber(ts), path = p }
+      entries[#entries + 1] = { ts = tonumber(ts), path = local_mru_path(p) }
     end
   end
   return entries
@@ -52,7 +86,7 @@ local function write_mru_file(path, entries)
   vim.fn.mkdir(SYNC_DIR, "p")
   local lines = {}
   for i = 1, math.min(MRU_MAX, #entries) do
-    lines[#lines + 1] = entries[i].ts .. "\t" .. entries[i].path
+    lines[#lines + 1] = entries[i].ts .. "\t" .. portable_mru_path(entries[i].path)
   end
   vim.fn.writefile(lines, path)
 end
@@ -60,6 +94,22 @@ end
 --- Merge all mru.* hosts: max timestamp per path, exists locally, filtered.
 ---@return {ts:integer, path:string}[]
 local function merged_mru()
+  -- Check each ancestor once: foreign hosts' paths can trigger slow automount
+  -- lookups on macOS. Never probe every file beneath a missing directory.
+  local directories = {}
+  local function exists(path)
+    local parent = vim.fs.dirname(path)
+    if parent and parent ~= path then
+      if directories[parent] == nil then
+        directories[parent] = exists(parent)
+      end
+      if not directories[parent] then
+        return false
+      end
+    end
+    return vim.uv.fs_stat(path) ~= nil
+  end
+
   local best = {} ---@type table<string, integer>
   for _, file in ipairs(vim.fn.glob(SYNC_DIR .. "/mru.*", false, true)) do
     for _, e in ipairs(read_mru_file(file)) do
@@ -71,7 +121,7 @@ local function merged_mru()
 
   local list = {}
   for path, ts in pairs(best) do
-    if recent_files_filter(path) and vim.uv.fs_stat(path) then
+    if recent_files_filter(path) and exists(path) then
       list[#list + 1] = { path = path, ts = ts }
     end
   end

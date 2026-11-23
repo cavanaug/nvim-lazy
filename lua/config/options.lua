@@ -5,6 +5,12 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = ","
 
+-- Synced MRU: home roots mapped to this machine's ~.
+-- Defaults to /home/<current username> and /Users/<current username>.
+-- Override for different usernames or WSL paths; {} disables legacy-root mapping.
+-- The current home directory and ~/ entries are always supported.
+-- vim.g.mru_home_roots = { "/home/linux-user", "/Users/mac-user", "/mnt/c/Users/windows-user" }
+
 -- LazyVim auto format
 vim.g.autoformat = true
 
