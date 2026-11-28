@@ -15,12 +15,5 @@
             "~/.local/state/nvim/**": "ask",
             "/home/linuxbrew/.linuxbrew/Cellar/neovim/**": "deny"
         }
-    },
-    "mcp": {
-        "nvim": {
-            "type": "local",
-            "command": ["nvim-mcp", "--connect", "auto"],
-            "enabled": true
-        }
     }
 }
