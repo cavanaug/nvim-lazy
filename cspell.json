@@ -112,6 +112,10 @@
         "jetadmins",
         "seekable",
         "seekables",
+        "hpi",
+        "hpis",
+        "cavanaug",
+        "cavanaugs",
     ],
     "version": "0.2"
 }
